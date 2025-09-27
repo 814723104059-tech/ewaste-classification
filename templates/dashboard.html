@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Waste Classifier - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+        }
+        .main-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        .welcome-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        .classification-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        .camera-section {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .camera-container {
+            position: relative;
+            display: inline-block;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        #camera {
+            width: 100%;
+            max-width: 500px;
+            height: 400px;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .camera-controls {
+            margin-top: 1rem;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-weight: 600;
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-weight: 600;
+        }
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        }
+        .result-section {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border-radius: 10px;
+            display: none;
+        }
+        .result-ewaste {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+        }
+        .result-not-ewaste {
+            background: linear-gradient(135deg, #a8e6cf 0%, #88d8a3 100%);
+        }
+        .result-final {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+        }
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin: 2rem 0;
+        }
+        .step {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 10px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .step.active {
+            background: #667eea;
+            color: white;
+        }
+        .step.completed {
+            background: #28a745;
+            color: white;
+        }
+        .description-input {
+            margin-top: 1rem;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 1rem 0;
+        }
+        .spinner-border {
+            color: #667eea;
+        }
+        .method-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .method-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            border-color: #667eea;
+        }
+        .method-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .method-card.selected .text-muted {
+            color: rgba(255,255,255,0.8) !important;
+        }
+        .method-card.selected .btn {
+            background: white;
+            color: #667eea;
+            border: none;
+        }
+        .method-card.selected .btn:hover {
+            background: rgba(255,255,255,0.9);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-recycle"></i> E-Waste Classifier
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3">
+                    Welcome, {{ session.user }}!
+                </span>
+                <a class="nav-link" href="{{ url_for('logout') }}">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <!-- Welcome Card -->
+        <div class="welcome-card">
+            <h1><i class="fas fa-camera"></i> Smart E-Waste Classification</h1>
+            <p class="lead">Capture an image or describe an item to classify it as e-waste and determine recyclability</p>
+        </div>
+
+        <!-- Classification Card -->
+        <div class="classification-card">
+            <!-- Step Indicator -->
+            <div class="step-indicator">
+                <div class="step active" id="step1">1</div>
+                <div class="step" id="step2">2</div>
+                <div class="step" id="step3">3</div>
+            </div>
+
+            <!-- Classification Method Selection -->
+            <div class="method-selection mb-4">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card method-card" id="cameraMethod">
+                            <div class="card-body text-center">
+                                <i class="fas fa-camera fa-3x mb-3 text-primary"></i>
+                                <h5>Take Photo</h5>
+                                <p class="text-muted">Capture an image of the item</p>
+                                <button id="selectCamera" class="btn btn-primary">
+                                    <i class="fas fa-video"></i> Use Camera
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card method-card" id="textMethod">
+                            <div class="card-body text-center">
+                                <i class="fas fa-edit fa-3x mb-3 text-success"></i>
+                                <h5>Describe Item</h5>
+                                <p class="text-muted">Type a description of the item</p>
+                                <button id="selectText" class="btn btn-success">
+                                    <i class="fas fa-keyboard"></i> Use Description
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Camera Section (Hidden by default) -->
+            <div class="camera-section" id="cameraSection" style="display: none;">
+                <div class="alert alert-info">
+                    <i class="fas fa-camera"></i> <strong>Image Mode:</strong> Take a photo or upload an image of the item to classify
+                    <button id="switchToText" class="btn btn-sm btn-outline-secondary ms-2">
+                        <i class="fas fa-edit"></i> Switch to Description
+                    </button>
+                </div>
+                
+                <!-- File Upload Option -->
+                <div class="mb-3">
+                    <label for="imageUpload" class="form-label">
+                        <i class="fas fa-upload"></i> Or upload an image file:
+                    </label>
+                    <input type="file" class="form-control" id="imageUpload" accept="image/*">
+                    <button id="classifyUploadedImage" class="btn btn-warning mt-2" style="display: none;">
+                        <i class="fas fa-search"></i> Classify Uploaded Image
+                    </button>
+                </div>
+                
+                <div class="camera-container">
+                    <video id="camera" autoplay></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                </div>
+                
+                <div class="camera-controls">
+                    <button id="startCamera" class="btn btn-primary">
+                        <i class="fas fa-video"></i> Start Camera
+                    </button>
+                    <button id="capturePhoto" class="btn btn-success" style="display: none;">
+                        <i class="fas fa-camera"></i> Capture Photo
+                    </button>
+                    <button id="stopCamera" class="btn btn-danger" style="display: none;">
+                        <i class="fas fa-stop"></i> Stop Camera
+                    </button>
+                </div>
+            </div>
+
+            <!-- Description Section (Hidden by default) -->
+            <div class="description-section" id="descriptionSection" style="display: none;">
+                <div class="alert alert-info">
+                    <i class="fas fa-edit"></i> <strong>Description Mode:</strong> Describe the item to classify
+                    <button id="switchToCamera" class="btn btn-sm btn-outline-secondary ms-2">
+                        <i class="fas fa-camera"></i> Switch to Camera
+                    </button>
+                </div>
+                
+                <div class="description-input">
+                    <label for="itemDescription" class="form-label">
+                        <i class="fas fa-edit"></i> Describe the item:
+                    </label>
+                    <input type="text" class="form-control" id="itemDescription" 
+                           placeholder="e.g., old smartphone, broken laptop, plastic bottle" required>
+                    <div class="mt-3">
+                        <button id="classifyDescription" class="btn btn-success">
+                            <i class="fas fa-search"></i> Classify Item
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p>Analyzing item...</p>
+            </div>
+
+            <!-- Results -->
+            <div id="resultSection" class="result-section">
+                <h4><i class="fas fa-chart-line"></i> Classification Results</h4>
+                <div id="resultContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let stream = null;
+        let capturedImage = null;
+
+        // Camera functionality
+        document.getElementById('startCamera').addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                document.getElementById('camera').srcObject = stream;
+                document.getElementById('startCamera').style.display = 'none';
+                document.getElementById('capturePhoto').style.display = 'inline-block';
+                document.getElementById('stopCamera').style.display = 'inline-block';
+            } catch (error) {
+                alert('Error accessing camera: ' + error.message);
+            }
+        });
+
+        document.getElementById('capturePhoto').addEventListener('click', () => {
+            const video = document.getElementById('camera');
+            const canvas = document.getElementById('canvas');
+            const context = canvas.getContext('2d');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0);
+            
+            capturedImage = canvas.toDataURL('image/jpeg');
+            
+            // Show captured image
+            video.style.display = 'none';
+            canvas.style.display = 'block';
+            
+            // Show classification button
+            const classifyBtn = document.createElement('button');
+            classifyBtn.className = 'btn btn-success mt-3';
+            classifyBtn.innerHTML = '<i class="fas fa-search"></i> Classify This Image';
+            classifyBtn.onclick = () => {
+                classifyItem(capturedImage, '');
+            };
+            
+            // Remove any existing classify button
+            const existingBtn = document.querySelector('.classify-captured-btn');
+            if (existingBtn) {
+                existingBtn.remove();
+            }
+            
+            classifyBtn.className += ' classify-captured-btn';
+            document.querySelector('.camera-controls').appendChild(classifyBtn);
+            
+            // Stop the camera after capture
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            document.getElementById('startCamera').style.display = 'inline-block';
+            document.getElementById('capturePhoto').style.display = 'none';
+            document.getElementById('stopCamera').style.display = 'none';
+        });
+
+        document.getElementById('stopCamera').addEventListener('click', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            document.getElementById('camera').srcObject = null;
+            document.getElementById('startCamera').style.display = 'inline-block';
+            document.getElementById('capturePhoto').style.display = 'none';
+            document.getElementById('stopCamera').style.display = 'none';
+            
+            // Reset camera display
+            document.getElementById('camera').style.display = 'flex';
+            document.getElementById('canvas').style.display = 'none';
+        });
+
+        // Description classification
+        document.getElementById('classifyDescription').addEventListener('click', () => {
+            const description = document.getElementById('itemDescription').value.trim();
+            if (description) {
+                classifyItem('', description);
+            } else {
+                alert('Please enter a description of the item');
+                document.getElementById('itemDescription').focus();
+            }
+        });
+
+        // Classification function
+        async function classifyItem(image, description) {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+            
+            // Reset steps
+            document.getElementById('step1').className = 'step active';
+            document.getElementById('step2').className = 'step';
+            document.getElementById('step3').className = 'step';
+
+            try {
+                const response = await fetch('/classify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        image: image,
+                        description: description
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.error) {
+                    throw new Error(result.error);
+                }
+
+                displayResults(result);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error classifying item: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        // Display results
+        function displayResults(result) {
+            const resultSection = document.getElementById('resultSection');
+            const resultContent = document.getElementById('resultContent');
+            
+            let html = '';
+            
+            if (result.result === 'non electronic' || result.result === 'not e-waste') {
+                // Not e-waste - Enhanced display
+                resultSection.className = 'result-section result-not-ewaste';
+                html = `
+                    <div class="alert alert-success">
+                        <div class="row align-items-center">
+                            <div class="col-md-2 text-center">
+                                <i class="fas fa-check-circle fa-4x text-success"></i>
+                            </div>
+                            <div class="col-md-10">
+                                <h4><i class="fas fa-thumbs-up"></i> Non Electronic Item</h4>
+                                <p class="mb-2"><strong>Classification Result:</strong> This item is <span class="badge bg-success fs-6">NON ELECTRONIC</span></p>
+                                <p class="mb-3">${result.message}</p>
+                                <div class="recommendation-box p-3 bg-light rounded">
+                                    <h6><i class="fas fa-lightbulb"></i> <strong>Disposal Recommendation:</strong></h6>
+                                    <p class="mb-2">${result.recommendation}</p>
+                                    <ul class="mb-0">
+                                        <li><i class="fas fa-recycle text-primary"></i> Check local recycling guidelines for material type</li>
+                                        <li><i class="fas fa-trash text-secondary"></i> Can be disposed through regular waste management</li>
+                                        <li><i class="fas fa-leaf text-success"></i> Consider composting if organic material</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('step1').className = 'step completed';
+                
+            } else if (result.result === 'e-waste') {
+                // E-waste - show all steps
+                resultSection.className = 'result-section result-final';
+                html = `
+                    <div class="alert alert-info">
+                        <h5><i class="fas fa-microchip"></i> E-Waste Classification Complete</h5>
+                        <div class="row mt-3">
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-recycle fa-2x mb-2"></i>
+                                        <h6>E-Waste Detection</h6>
+                                        <span class="badge bg-warning">E-Waste</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-tags fa-2x mb-2"></i>
+                                        <h6>Type</h6>
+                                        <span class="badge bg-info">${result.type}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-leaf fa-2x mb-2"></i>
+                                        <h6>Recyclability</h6>
+                                        <span class="badge ${result.recyclability === 'recyclable' ? 'bg-success' : 'bg-warning'}">${result.recyclability}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <h6>Summary:</h6>
+                            <p>${result.message}</p>
+                        </div>
+                    </div>
+                `;
+                
+                // Update steps
+                document.getElementById('step1').className = 'step completed';
+                document.getElementById('step2').className = 'step completed';
+                document.getElementById('step3').className = 'step completed';
+            }
+            
+            resultContent.innerHTML = html;
+            resultSection.style.display = 'block';
+        }
+
+        // Method selection handlers
+        document.getElementById('selectCamera').addEventListener('click', function() {
+            selectMethod('camera');
+        });
+        
+        document.getElementById('selectText').addEventListener('click', function() {
+            selectMethod('text');
+        });
+        
+        document.getElementById('switchToText').addEventListener('click', function() {
+            selectMethod('text');
+        });
+        
+        document.getElementById('switchToCamera').addEventListener('click', function() {
+            selectMethod('camera');
+        });
+        
+        function selectMethod(method) {
+            // Hide both sections
+            document.getElementById('cameraSection').style.display = 'none';
+            document.getElementById('descriptionSection').style.display = 'none';
+            document.querySelector('.method-selection').style.display = 'none';
+            
+            // Remove selected class from both cards
+            document.getElementById('cameraMethod').classList.remove('selected');
+            document.getElementById('textMethod').classList.remove('selected');
+            
+            // Show selected section
+            if (method === 'camera') {
+                document.getElementById('cameraSection').style.display = 'block';
+                document.getElementById('cameraMethod').classList.add('selected');
+            } else if (method === 'text') {
+                document.getElementById('descriptionSection').style.display = 'block';
+                document.getElementById('textMethod').classList.add('selected');
+            }
+        }
+
+        // File upload handling
+        let uploadedImageData = '';
+        
+        document.getElementById('imageUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    uploadedImageData = event.target.result;
+                    document.getElementById('classifyUploadedImage').style.display = 'inline-block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        document.getElementById('classifyUploadedImage').addEventListener('click', () => {
+            if (uploadedImageData) {
+                classifyItem(uploadedImageData, '');
+            }
+        });
+
+        // Enter key for description input
+        document.getElementById('itemDescription').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('classifyDescription').click();
+            }
+        });
+    </script>
+</body>
+</html>
